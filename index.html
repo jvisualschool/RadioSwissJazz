@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radio Swiss Jazz Widget - Logic Fixed</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body class="paused" data-theme="jazz">
+    <div class="bg-animation">
+        <div class="glow-orb orb-1"></div>
+        <div class="glow-orb orb-2"></div>
+        <div class="glow-orb orb-3"></div>
+    </div>
+
+    <div class="glass-card compact-card">
+        <div class="top-header">
+            <a href="https://www.radioswissjazz.ch/en" target="_blank" class="station-logo">
+                <i data-lucide="radio" class="mini-logo"></i>
+                <span>RADIO SWISS JAZZ</span>
+            </a>
+            <button id="info-btn" title="About this widget">
+                <i data-lucide="info" class="info-icon"></i>
+            </button>
+        </div>
+        <button id="theme-btn" aria-label="Change Theme">
+            <i data-lucide="palette" class="theme-icon"></i>
+        </button>
+
+        <div class="content-wrapper compact-wrapper">
+            <canvas id="visualizer-canvas" width="320" height="80"></canvas>
+
+            <div class="album-art-wrapper">
+                <div id="album-art-display" class="album-art-container">
+                    <div class="album-art-placeholder">
+                        <i data-lucide="music-2" class="album-icon"></i>
+                    </div>
+                </div>
+                <!-- Icons are now purely CSS controlled -->
+                <div id="central-play-btn" class="play-overlay">
+                    <i data-lucide="play" class="main-play-icon"></i>
+                    <i data-lucide="pause" class="main-pause-icon"></i>
+                </div>
+            </div>
+
+            <div class="track-info compact-info">
+                <h2 id="track-title" class="compact-title">Radio Swiss Jazz</h2>
+                <p id="track-artist" class="subtitle">Ready</p>
+            </div>
+
+            <div class="volume-container compact-volume">
+                <a id="apple-music-badge" href="#" target="_blank" class="streaming-link">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Apple_Music_icon.svg/2048px-Apple_Music_icon.svg.png"
+                        alt="Apple Music" class="am-icon">
+                    <span>Open in Music</span>
+                </a>
+                <div class="slider-wrapper">
+                    <div class="volume-icon-wrapper" id="mute-btn">
+                        <i data-lucide="volume-2" class="volume-icon"></i>
+                    </div>
+                    <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="0.8">
+                    <button id="viz-toggle" title="Change Visualizer Mode">
+                        <i data-lucide="bar-chart-3" class="viz-icon"></i>
+                    </button>
+                </div>
+            </div>
+
+            <audio id="audio-stream" preload="none" crossorigin="anonymous"></audio>
+            <div id="click-overlay"></div>
+        </div>
+    </div>
+
+    <div id="info-modal" class="modal hidden">
+        <div class="modal-content glass-card">
+            <button id="close-modal" class="close-btn">
+                <i data-lucide="x"></i>
+            </button>
+            <div class="modal-header">
+                <i data-lucide="info" class="modal-main-icon"></i>
+                <h2>WIDGET INFO</h2>
+            </div>
+            <div class="modal-body">
+                <section>
+                    <h3><i data-lucide="cpu"></i> TECH STACK</h3>
+                    <p>Vanilla JS, CSS3, Web Audio API, Canvas API</p>
+                </section>
+                <section>
+                    <h3><i data-lucide="database"></i> POWERED BY</h3>
+                    <p>RSJ API, iTunes Search API, AllOrigins Proxy</p>
+                </section>
+                <section>
+                    <h3><i data-lucide="user"></i> DEVELOPER</h3>
+                    <p>Jihho Jung & Antigravity</p>
+                </section>
+                <footer class="modal-footer">
+                    <p>Premium 120Hz Visualizer Integration</p>
+                </footer>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>lucide.createIcons();</script>
+</body>
+
+</html>
