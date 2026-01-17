@@ -1,10 +1,45 @@
-// Radio Swiss Jazz - Robust Widget Logic
-const streamUrl = 'https://stream.srg-ssr.ch/srgssr/rsj/aac/96';
+// Radio Swiss Multi-Channel Widget
+// Channel Configuration
+const CHANNELS = {
+    classic: {
+        name: 'RADIO SWISS CLASSIC',
+        streamUrl: 'https://stream.srg-ssr.ch/m/rsc_de/mp3_128',
+        apiUrl: 'https://api.radioswissclassic.ch/api/v1/rsc/en/current',
+        coverCdn: 'https://cdne-satr-prd-rsc-covers.azureedge.net/50/',
+        website: 'https://www.radioswissclassic.ch/en',
+        icon: 'music-2',
+        accent: '#c9a227'
+    },
+    jazz: {
+        name: 'RADIO SWISS JAZZ',
+        streamUrl: 'https://stream.srg-ssr.ch/m/rsj/mp3_128',
+        apiUrl: 'https://api.radioswissjazz.ch/api/v1/rsj/en/current',
+        coverCdn: 'https://cdne-satr-prd-rsj-covers.azureedge.net/50/',
+        website: 'https://www.radioswissjazz.ch/en',
+        icon: 'guitar',
+        accent: '#fa243c'
+    },
+    pop: {
+        name: 'RADIO SWISS POP',
+        streamUrl: 'https://stream.srg-ssr.ch/m/rsp/mp3_128',
+        apiUrl: 'https://api.radioswisspop.ch/api/v1/rsp/en/current',
+        coverCdn: 'https://cdne-satr-prd-rsp-covers.azureedge.net/50/',
+        website: 'https://www.radioswisspop.ch/en',
+        icon: 'mic-2',
+        accent: '#ff6b35'
+    }
+};
+
+let currentChannel = 'classic';
 
 const audio = document.getElementById('audio-stream');
 const clickOverlay = document.getElementById('click-overlay');
 const centralPlayBtn = document.getElementById('central-play-btn');
 const themeBtn = document.getElementById('theme-btn');
+const channelBtn = document.getElementById('channel-btn');
+const shareBtn = document.getElementById('share-btn');
+const stationName = document.getElementById('station-name');
+const stationLink = document.getElementById('station-link');
 
 const trackTitle = document.getElementById('track-title');
 const trackArtist = document.getElementById('track-artist');
@@ -15,10 +50,11 @@ const canvasCtx = canvas.getContext('2d');
 let isPlaying = false;
 let audioContext, analyser, source;
 
-// Themes & Visualizer Modes
+// Themes & Visualizer Modes - Classic music themed
 const themes = [
-    'jazz', 'cyberpunk', 'retro', 'midnight',
-    'gh-dark', 'gh-light', 'gh-dark-dimmed', 'gh-dark-default', 'gh-light-default', 'gh-dark-cb', 'gh-light-cb',
+    'classic', 'baroque', 'romantic', 'contemporary', 'vienna',
+    'gh-dark', 'gh-light', 'gh-dark-dimmed',
+    'concert-hall', 'midnight',
     'mono-dark', 'mono-light'
 ];
 let themeIndex = 0;
@@ -28,12 +64,8 @@ let vizModeIndex = 0;
 
 const vizToggle = document.getElementById('viz-toggle');
 
-// Initialize
-audio.src = streamUrl;
-
-// Icons
-const playIcon = centralPlayBtn?.querySelector('.main-play-icon');
-const pauseIcon = centralPlayBtn?.querySelector('.main-pause-icon');
+// Initialize with current channel
+audio.src = CHANNELS[currentChannel].streamUrl;
 
 // Interaction
 if (centralPlayBtn) centralPlayBtn.addEventListener('click', togglePlay);
@@ -70,7 +102,6 @@ function pauseRadio() {
     audio.pause();
     isPlaying = false;
     document.body.classList.add('paused');
-    // Keep track info visible instead of showing "Paused"
 }
 
 // Audio Engine
@@ -79,7 +110,7 @@ function initAudio() {
         try {
             audioContext = new (window.AudioContext || window.webkitAudioContext)();
             analyser = audioContext.createAnalyser();
-            analyser.fftSize = 128; // Increased for more horizontal bars
+            analyser.fftSize = 128;
             source = audioContext.createMediaElementSource(audio);
             source.connect(analyser);
             analyser.connect(audioContext.destination);
@@ -96,7 +127,6 @@ function resizeCanvas() {
     canvasCtx.scale(ratio, ratio);
 }
 
-// Initial resize and listener
 window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
 
@@ -107,7 +137,6 @@ function draw() {
     const bufferLength = analyser.frequencyBinCount;
     const dataArray = new Uint8Array(bufferLength);
 
-    // Use clearRect with floating point safety for Retina
     const rect = canvas.getBoundingClientRect();
     canvasCtx.clearRect(0, 0, rect.width, rect.height);
 
@@ -193,8 +222,9 @@ let metaInt;
 let currentTrackId = null;
 
 async function fetchMeta() {
-    // 캐시 버스팅: 타임스탬프를 추가하여 프록시/브라우저 캐시 우회
-    const targetUrl = `https://api.radioswissjazz.ch/api/v1/rsj/en/current?t=${Date.now()}`;
+    // Dynamic API endpoint based on current channel
+    const channel = CHANNELS[currentChannel];
+    const targetUrl = `${channel.apiUrl}?t=${Date.now()}`;
     const proxyUrl = 'https://corsproxy.io/?' + encodeURIComponent(targetUrl);
 
     try {
@@ -204,10 +234,14 @@ async function fetchMeta() {
         const meta = data.channel?.playingnow?.current?.metadata;
 
         if (meta) {
-            const trackId = `${meta.artist}-${meta.title}`;
+            const trackId = `${currentChannel}-${meta.artist || meta.composer}-${meta.title}`;
             if (trackId !== currentTrackId) {
                 currentTrackId = trackId;
-                updateTrackInfo(meta.title, meta.artist, meta.coverId);
+                // For classical music, composer is more relevant; for others, use artist
+                const displayArtist = currentChannel === 'classic'
+                    ? (meta.composer || meta.artist || 'Unknown Artist')
+                    : (meta.artist || meta.composer || 'Unknown Artist');
+                updateTrackInfo(meta.title, displayArtist, meta.coverId);
             }
         }
     } catch (e) {
@@ -220,7 +254,10 @@ async function fetchMeta() {
             const data = JSON.parse(json.contents);
             const meta = data.channel?.playingnow?.current?.metadata;
             if (meta) {
-                updateTrackInfo(meta.title, meta.artist, meta.coverId);
+                const displayArtist = currentChannel === 'classic'
+                    ? (meta.composer || meta.artist || 'Unknown Artist')
+                    : (meta.artist || meta.composer || 'Unknown Artist');
+                updateTrackInfo(meta.title, displayArtist, meta.coverId);
             }
         } catch (e2) {
             console.error("All proxies failed:", e2);
@@ -231,7 +268,7 @@ async function fetchMeta() {
 function startMetadataPolling() {
     fetchMeta();
     if (metaInt) clearInterval(metaInt);
-    metaInt = setInterval(fetchMeta, 10000); // Poll every 10 seconds for faster updates
+    metaInt = setInterval(fetchMeta, 10000);
 }
 
 // Start polling immediately on load
@@ -245,6 +282,7 @@ async function updateTrackInfo(title, artist, coverId) {
     const term = artist + ' ' + cleanTitle;
     const searchUrl = `https://music.apple.com/us/search?term=${encodeURIComponent(term)}`;
     const itunesApi = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&limit=1`;
+    const channel = CHANNELS[currentChannel];
 
     try {
         const res = await fetch(itunesApi);
@@ -255,12 +293,12 @@ async function updateTrackInfo(title, artist, coverId) {
             const link = s.trackViewUrl.replace('https://', 'music://');
             setCover(cover, link, coverId);
         } else {
-            // No direct link, but keep icon and link to search page
-            const fallbackCover = coverId ? `https://cdne-satr-prd-rsj-covers.azureedge.net/500/${coverId}.jpg` : null;
+            // No direct link, use channel CDN
+            const fallbackCover = coverId ? `${channel.coverCdn}${coverId}.jpg` : null;
             setCover(fallbackCover, searchUrl, coverId);
         }
     } catch (e) {
-        const fallbackCover = coverId ? `https://cdne-satr-prd-rsj-covers.azureedge.net/500/${coverId}.jpg` : null;
+        const fallbackCover = coverId ? `${channel.coverCdn}${coverId}.jpg` : null;
         setCover(fallbackCover, searchUrl, coverId);
     }
 }
@@ -269,6 +307,7 @@ function setCover(url, link, coverId) {
     const art = document.getElementById('album-art-display');
     const badge = document.getElementById('apple-music-badge');
     const placeholder = document.querySelector('.album-art-placeholder');
+    const channel = CHANNELS[currentChannel];
 
     let img = document.getElementById('dynamic-album-art');
     if (!img) {
@@ -277,35 +316,27 @@ function setCover(url, link, coverId) {
         img.style.cssText = "width:100%; height:100%; object-fit:cover; animation:fadeIn 0.5s;";
         img.referrerPolicy = "no-referrer";
 
-        // Robust Fallback Logic for RSJ CDN
-        img.onerror = function () {
-            // Check if it's already an RSJ CDN URL
-            if (this.src.includes('rsj-covers')) {
-                if (this.src.includes('/600/')) { // In case we used 600 somewhere
-                    this.src = this.src.replace('/600/', '/500/');
-                } else if (this.src.includes('/500/')) {
-                    this.src = this.src.replace('/500/', '/256/');
-                } else if (this.src.includes('/256/')) {
-                    this.src = this.src.replace('/256/', '/200/');
-                } else {
-                    // All RSJ CDN candidates failed
-                    this.style.display = 'none';
-                    if (placeholder) placeholder.style.display = 'flex';
-                }
-            } else {
-                // Initial load (likely iTunes) failed, try RSJ CDN fallback
-                if (coverId) {
-                    this.src = `https://cdne-satr-prd-rsj-covers.azureedge.net/500/${coverId}.jpg`;
-                } else {
-                    this.style.display = 'none';
-                    if (placeholder) placeholder.style.display = 'flex';
-                }
-            }
-        };
-
         if (placeholder) placeholder.style.display = 'none';
         art.appendChild(img);
     }
+
+    // Robust Fallback Logic - dynamic channel CDN
+    img.onerror = function () {
+        // Check if it's already a Radio Swiss CDN URL
+        if (this.src.includes('azureedge.net')) {
+            // CDN failed, show placeholder
+            this.style.display = 'none';
+            if (placeholder) placeholder.style.display = 'flex';
+        } else {
+            // Initial load (likely iTunes) failed, try channel CDN fallback
+            if (coverId) {
+                this.src = `${channel.coverCdn}${coverId}.jpg`;
+            } else {
+                this.style.display = 'none';
+                if (placeholder) placeholder.style.display = 'flex';
+            }
+        }
+    };
 
     img.style.display = 'block';
     if (placeholder) placeholder.style.display = 'none';
@@ -387,5 +418,139 @@ if (infoBtn && infoModal && closeModal) {
     // Prevent clicks inside modal from closing it
     infoModal.querySelector('.modal-content').addEventListener('click', (e) => {
         e.stopPropagation();
+    });
+}
+
+// ===== CHANNEL SWITCHING =====
+let channelMenuOpen = false;
+
+function createChannelMenu() {
+    const existingMenu = document.querySelector('.channel-menu');
+    if (existingMenu) {
+        existingMenu.remove();
+        channelMenuOpen = false;
+        return;
+    }
+
+    const menu = document.createElement('div');
+    menu.className = 'channel-menu';
+
+    Object.entries(CHANNELS).forEach(([key, channel]) => {
+        const btn = document.createElement('button');
+        btn.innerHTML = `<i data-lucide="${channel.icon}"></i> ${channel.name.replace('RADIO SWISS ', '')}`;
+        if (key === currentChannel) btn.classList.add('active');
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            switchChannel(key);
+            menu.remove();
+            channelMenuOpen = false;
+        });
+        menu.appendChild(btn);
+    });
+
+    document.querySelector('.top-right-controls').appendChild(menu);
+    channelMenuOpen = true;
+    if (window.lucide) window.lucide.createIcons();
+}
+
+function switchChannel(channelKey) {
+    if (channelKey === currentChannel) return;
+
+    const wasPlaying = isPlaying;
+    if (isPlaying) pauseRadio();
+
+    currentChannel = channelKey;
+    const channel = CHANNELS[channelKey];
+
+    // Update audio source
+    audio.src = channel.streamUrl;
+
+    // Update UI
+    if (stationName) stationName.textContent = channel.name;
+    if (stationLink) stationLink.href = channel.website;
+
+    // Reset track info
+    if (trackTitle) trackTitle.innerText = channel.name;
+    if (trackArtist) trackArtist.innerText = 'Loading...';
+    currentTrackId = null;
+
+    // Clear album art
+    const img = document.getElementById('dynamic-album-art');
+    const placeholder = document.querySelector('.album-art-placeholder');
+    if (img) {
+        img.style.display = 'none';
+    }
+    if (placeholder) placeholder.style.display = 'flex';
+
+    // Fetch new metadata immediately
+    fetchMeta();
+
+    // Resume playback if was playing
+    if (wasPlaying) {
+        setTimeout(() => playRadio(), 100);
+    }
+
+    console.log('Switched to channel:', channel.name);
+}
+
+if (channelBtn) {
+    channelBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        createChannelMenu();
+    });
+}
+
+// Close channel menu when clicking outside
+document.addEventListener('click', (e) => {
+    if (channelMenuOpen && !e.target.closest('.channel-menu') && !e.target.closest('#channel-btn')) {
+        const menu = document.querySelector('.channel-menu');
+        if (menu) menu.remove();
+        channelMenuOpen = false;
+    }
+});
+
+// ===== SHARE FUNCTIONALITY =====
+function shareCurrentTrack() {
+    const title = trackTitle?.innerText || 'Unknown Track';
+    const artist = trackArtist?.innerText || 'Unknown Artist';
+    const channel = CHANNELS[currentChannel];
+
+    const shareText = `🎵 Now listening to "${title}" by ${artist} on ${channel.name}\n${channel.website}`;
+
+    // Try native share API first (mobile)
+    if (navigator.share) {
+        navigator.share({
+            title: `${title} - ${artist}`,
+            text: shareText,
+            url: channel.website
+        }).catch(console.error);
+    } else {
+        // Fallback: copy to clipboard
+        navigator.clipboard.writeText(shareText).then(() => {
+            showShareToast('Copied to clipboard! 📋');
+        }).catch(() => {
+            showShareToast('Failed to copy');
+        });
+    }
+}
+
+function showShareToast(message) {
+    // Remove existing toast
+    const existingToast = document.querySelector('.share-toast');
+    if (existingToast) existingToast.remove();
+
+    const toast = document.createElement('div');
+    toast.className = 'share-toast';
+    toast.textContent = message;
+    document.body.appendChild(toast);
+
+    // Remove after animation
+    setTimeout(() => toast.remove(), 3000);
+}
+
+if (shareBtn) {
+    shareBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        shareCurrentTrack();
     });
 }

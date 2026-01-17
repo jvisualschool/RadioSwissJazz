@@ -4,7 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Radio Swiss Jazz Widget - Logic Fixed</title>
+    <title>Radio Swiss Widget</title>
+    <meta name="description" content="Klassik rund um die Uhr. Dezent moderiert. Ohne Werbung. Premium Web Widget.">
     <link rel="stylesheet" href="style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,7 +13,7 @@
     <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 
-<body class="paused" data-theme="jazz">
+<body class="paused" data-theme="classic">
     <div class="bg-animation">
         <div class="glow-orb orb-1"></div>
         <div class="glow-orb orb-2"></div>
@@ -21,20 +22,28 @@
 
     <div class="glass-card compact-card">
         <div class="top-header">
-            <a href="https://www.radioswissjazz.ch/en" target="_blank" class="station-logo">
-                <i data-lucide="radio" class="mini-logo"></i>
-                <span>RADIO SWISS JAZZ</span>
+            <a id="station-link" href="https://www.radioswissclassic.ch/en" target="_blank" class="station-logo">
+                <i data-lucide="music-2" class="mini-logo"></i>
+                <span id="station-name">RADIO SWISS CLASSIC</span>
             </a>
             <button id="info-btn" title="About this widget">
                 <i data-lucide="info" class="info-icon"></i>
             </button>
         </div>
-        <button id="theme-btn" aria-label="Change Theme">
-            <i data-lucide="palette" class="theme-icon"></i>
-        </button>
+        <div class="top-right-controls">
+            <button id="channel-btn" aria-label="Switch Channel" title="Switch Channel">
+                <i data-lucide="radio" class="channel-icon"></i>
+            </button>
+            <button id="share-btn" aria-label="Share" title="Share current track">
+                <i data-lucide="share-2" class="share-icon"></i>
+            </button>
+            <button id="theme-btn" aria-label="Change Theme">
+                <i data-lucide="palette" class="theme-icon"></i>
+            </button>
+        </div>
 
         <div class="content-wrapper compact-wrapper">
-            <canvas id="visualizer-canvas" width="320" height="80"></canvas>
+            <canvas id="visualizer-canvas"></canvas>
 
             <div class="album-art-wrapper">
                 <div id="album-art-display" class="album-art-container">
@@ -50,12 +59,12 @@
             </div>
 
             <div class="track-info compact-info">
-                <h2 id="track-title" class="compact-title">Radio Swiss Jazz</h2>
+                <h2 id="track-title" class="compact-title">Radio Swiss Classic</h2>
                 <p id="track-artist" class="subtitle">Ready</p>
             </div>
 
             <div class="volume-container compact-volume">
-                <a id="apple-music-badge" href="#" target="_blank" class="streaming-link">
+                <a id="apple-music-badge" href="#" target="_blank" class="streaming-link hidden">
                     <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Apple_Music_icon.svg/2048px-Apple_Music_icon.svg.png"
                         alt="Apple Music" class="am-icon">
                     <span>Open in Music</span>
@@ -92,7 +101,7 @@
                 </section>
                 <section>
                     <h3><i data-lucide="database"></i> POWERED BY</h3>
-                    <p>RSJ API, iTunes Search API, AllOrigins Proxy</p>
+                    <p>RSC API, iTunes Search API, AllOrigins Proxy</p>
                 </section>
                 <section>
                     <h3><i data-lucide="user"></i> DEVELOPER</h3>
@@ -107,6 +116,7 @@
 
     <script src="app.js"></script>
     <script>lucide.createIcons();</script>
+
 </body>
 
 </html>
